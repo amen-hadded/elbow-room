@@ -51,12 +51,16 @@ button.filme { background: var(--rouge); }
 #code[hidden] { display: none; }
 #code svg { width: min(210px, 30vh); display: block; }
 
+/* Accueil du téléphone : la même pièce, avant et après. */
+.vitrine #vue { display: none; }
+.vitrine #scene { inset: 0 0 auto; margin: 0; width: 100vw; aspect-ratio: 16 / 9; top: 12dvh; background: url(essai/avant.webp) center / cover; }
+.vitrine #scene::before { content: ""; position: absolute; inset: 0; background: url(essai/apres.webp) center / cover; animation: pousse 6s ease-in-out infinite alternate; }
+@keyframes pousse { 0%, 25% { opacity: 0; } 60%, 100% { opacity: 1; } }
+
 /* Réalité augmentée : la page est posée, transparente, sur l'image du téléphone. */
 html:has(body.ra), body.ra { background: transparent; }
 .ra #scene { width: 100vw; height: 100dvh; aspect-ratio: auto; }
 .ra #vue { display: none; }
-.vise::after { content: ""; position: fixed; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none; background: linear-gradient(var(--jaune) 0 0) 50% 0 / 4px 16px, linear-gradient(var(--jaune) 0 0) 50% 100% / 4px 16px, linear-gradient(var(--jaune) 0 0) 0 50% / 16px 4px, linear-gradient(var(--jaune) 0 0) 100% 50% / 16px 4px; background-repeat: no-repeat; filter: drop-shadow(0 0 2px #000); }
-.ra.vise #texte { bottom: var(--bord); }
 
 /* Le cadre : un ruban jaune collé sur le mur. */
 #scene #cadre { display: none; }

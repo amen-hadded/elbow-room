@@ -87,7 +87,7 @@ function mesurer(prise, f) {
 }
 setInterval(() => {
   const t = performance.now(); mesure.ips = Math.round((mesure.images * 1000) / (t - mesure.debut)); mesure.images = 0; mesure.debut = t; if ($("mesures").hidden) return;
-  $("mesures").textContent = `${mesure.ips} images par seconde\ncalcul : ${mesure.ms ? mesure.ms.toFixed(1).replace(".", ",") + " ms par image" : "non mesuré par ce navigateur"}` + (mesure.retard !== null && mode instanceof Webcam ? `\nprise de vue → image prête : ${Math.round(mesure.retard)} ms` : "") + (mode?.F?.pret ? `\nrecalage de la caméra : ${mode.F.suivi.ms.toFixed(1).replace(".", ",")} ms` : "") + (mesure.sautees ? `\nimages sautées : ${mesure.sautees}` : "");
+  $("mesures").textContent = `${mesure.ips} images par seconde\ncalcul : ${mesure.ms ? mesure.ms.toFixed(1).replace(".", ",") + " ms par image" : "non mesuré par ce navigateur"}` + (mesure.retard !== null && mode instanceof Webcam ? `\nprise de vue → image prête : ${Math.round(mesure.retard)} ms` : "") + (mode?.F?.pret ? `\nrecalage de la caméra : ${mode.F.suivi.ms.toFixed(1).replace(".", ",")} ms` : "") + (mesure.sautees ? `\nimages sautées : ${mesure.sautees}` : "") + (mode?.details ? "\n" + mode.details() : "");
 }, 700);
 
 function outils(l) { $("outils").replaceChildren(...Object.entries(l).map(([n, f]) => { const b = document.createElement("button"); b.textContent = n; f(b); return b; })); }
@@ -124,15 +124,20 @@ class Essai {
 }
 function accueil() {
   scene.classList.remove("miroir"); outils({}); const tel = matchMedia("(pointer: coarse)").matches, ici = ["localhost", "127.0.0.1"].includes(location.hostname), ouvrir = () => ouvrirCamera({ arriere: tel }), l = {};
-  if (tel && peutMarcher) { l["*Pousser un mur chez moi"] = hote.marcher; l["Depuis un seul endroit"] = ouvrir; } else l["*Ouvrir ma caméra"] = ouvrir; if (!tel && ici) l["Avec mon téléphone"] = montrerCode;
+  if (peutMarcher) { l["*Pousser un mur chez moi"] = hote.marcher; l["Depuis un seul endroit"] = ouvrir; } else l["*Ouvrir ma caméra"] = ouvrir; if (!tel && ici) l["Avec mon téléphone"] = montrerCode;
   dire("Attrape le mur du fond et pousse. La pièce s'agrandit dans l'image, au moment même où tu la filmes.", l, "Ici, c'est une pièce d'essai : tire le mètre jaune, ou le mur lui-même. Rien de ce que voit la caméra ne quitte cet appareil.");
 }
 
 /* ---------- Téléphone : l'ordinateur montre un code à scanner ; sur le téléphone, on marche dans la pièce agrandie ---------- */
 
-let peutMarcher = false; compatible().then((v) => { peutMarcher = v; if (v && etape === "accueil") accueil(); });
+let peutMarcher = false; const chezSoi = () => lancer(peutMarcher ? new Vitrine() : new Essai());
+/** L'accueil du téléphone : deux images fixes. Calculer la pièce d'essai le ferait chauffer et attendre avant même d'avoir commencé. */
+class Vitrine {
+  demarrer() { aller("accueil"); corps.classList.add("vitrine"); outils({}); scene.classList.remove("miroir"); dire("Attrape le mur du fond et pousse. La pièce s'agrandit dans l'image, au moment même où tu la filmes.", { "*Pousser un mur chez moi": hote.marcher, "Voir la pièce d'essai": () => lancer(new Essai()) }, "Rien de ce que voit la caméra ne quitte ce téléphone."); }
+  fermer() { corps.classList.remove("vitrine"); }
+}
 const hote = {
-  jeu, dire, aller, outils: (l) => outils(Object.fromEntries(Object.entries(l).map(([n, f]) => [n, f === "tenir" ? tenir : f === "mesures" ? outilMesures : bouton(f)]))), bip, jauge, progres, toile, carte: () => ({ G }), poser: () => ouvrirCamera({ arriere: true }), marcher: () => lancer(new Telephone(hote)), retour: () => lancer(new Essai()),
+  jeu, dire, aller, outils: (l) => outils(Object.fromEntries(Object.entries(l).map(([n, f]) => [n, f === "tenir" ? tenir : f === "mesures" ? outilMesures : bouton(f)]))), bip, jauge, progres, toile, carte: () => ({ G }), poser: () => ouvrirCamera({ arriere: true }), marcher: () => lancer(new Telephone(hote)), retour: () => chezSoi(),
   actif: (m) => mode === m, comparer: () => comparer, montrer: (niveau) => { metre.montrer(jeu.recul); crue.montrer(jeu.eau, niveau); }, mesurer: (f) => { occupee(); mesurer(null, f); }, cadence: () => {},
 };
 async function montrerCode() {
@@ -146,7 +151,7 @@ async function montrerCode() {
 /* ---------- Webcam, ou caméra du téléphone : elle apprend la pièce vide sans bouger, puis on la promène comme on veut ---------- */
 
 async function ouvrirCamera(o = {}) {
-  dire("Autorise la caméra dans la fenêtre du navigateur.", {}); let c; try { c = await Camera.ouvrir(o); } catch (e) { dire(raison(e), { "*Réessayer": () => ouvrirCamera(o), ...(o.appareil ? { "Une autre caméra": () => ouvrirCamera() } : {}), Retour: () => lancer(new Essai()) }); return; }
+  dire("Autorise la caméra dans la fenêtre du navigateur.", {}); let c; try { c = await Camera.ouvrir(o); } catch (e) { dire(raison(e), { "*Réessayer": () => ouvrirCamera(o), ...(o.appareil ? { "Une autre caméra": () => ouvrirCamera() } : {}), Retour: chezSoi }); return; }
   corps.classList.remove("mur", "eau"); jeu.zero(); lancer(new Webcam(c));
 }
 
@@ -156,7 +161,7 @@ class Webcam {
   get recul() { const t = this.tient; return comparer ? 0 : jeu.recul * t * t * (3 - 2 * t); }
   /** La caméra telle qu'elle est en ce moment, pour que le doigt attrape le mur là où il se voit. */
   get cam() { const p = this.F?.place; return p ? cameraDe(p.vue, p.proj, p.oeil) : this.F?.cam; }
-  demarrer() { aller("dehors"); dire("La caméra s'allume…"); this.camera.coupee = () => dire("La caméra s'est arrêtée.", { "*La rouvrir": () => ouvrirCamera({ appareil: this.camera.id }), Retour: () => lancer(new Essai()) }); this.camera.ecouter((...a) => this.recevoir(...a)); }
+  demarrer() { aller("dehors"); dire("La caméra s'allume…"); this.camera.coupee = () => dire("La caméra s'est arrêtée.", { "*La rouvrir": () => ouvrirCamera({ appareil: this.camera.id }), Retour: chezSoi }); this.camera.ecouter((...a) => this.recevoir(...a)); }
 
   recevoir(source, l, h, prise) {
     if (mode !== this) return; if (!this.F || this.l !== l || this.h !== h) { if (this.F) { this.F.ouvrier?.terminate(); this.F.suivi.fermer(); this.pret = false; } this.l = l; this.h = h; toile(l, h); this.F = new Fixe(G, { l, h }); this.F.doux = true; this.tex = G.texture(l, h, "rgba8"); scene.classList.toggle("miroir", this.camera.miroir); this.inviter(); }
@@ -178,7 +183,7 @@ class Webcam {
   redessiner() { this.dernier = performance.now(); this.F.rendre({ ...this.im, neuve: false }, ecran, { recul: this.recul }); }
 
   async inviter() {
-    this.tour = null; $("compte").textContent = ""; aller("dehors"); outils({}); const autres = (await Camera.liste()).filter((d) => d.deviceId !== this.camera.id), l = { "*Je sors": () => this.apprendre() }; if (autres.length) l["Autre caméra"] = () => ouvrirCamera({ appareil: autres[0].deviceId }); l.Retour = () => lancer(new Essai());
+    this.tour = null; $("compte").textContent = ""; aller("dehors"); outils({}); const autres = (await Camera.liste()).filter((d) => d.deviceId !== this.camera.id), l = { "*Je sors": () => this.apprendre() }; if (autres.length) l["Autre caméra"] = () => ouvrirCamera({ appareil: autres[0].deviceId }); l.Retour = chezSoi;
     dire("Pose la caméra face au mur, avec ses coins dans l'image si c'est possible. Ensuite, sors du champ : elle doit voir la pièce vide pendant trois secondes.", l, "Un bip te dira quand revenir. Après, tu pourras bouger la caméra.");
   }
 
@@ -196,7 +201,7 @@ class Webcam {
   }
   jouer() {
     aller("joue"); corps.classList.add("mur"); jeu.zero();
-    outils({ Cadre: bouton(() => this.cadrer()), "Refaire le fond": bouton(() => this.apprendre()), "Voir le vrai mur": tenir, Photo: bouton(photo), Filmer: filmer, Mesures: outilMesures, "Plein écran": bouton(() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())), Quitter: bouton(() => lancer(new Essai())) });
+    outils({ Cadre: bouton(() => this.cadrer()), "Refaire le fond": bouton(() => this.apprendre()), "Voir le vrai mur": tenir, Photo: bouton(photo), Filmer: filmer, Mesures: outilMesures, "Plein écran": bouton(() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())), Quitter: bouton(chezSoi) });
     dire("Attrape le mur du fond et pousse. Tu peux bouger la caméra : il reste à sa place.", {}, Object.values(this.bords).every((v) => v === null) ? "Les coins du mur se voient dans l'image ? Place-les avec « Cadre » : le vrai sol et les vrais côtés s'allongeront." : this.regle ? "" : "La coupe suit les arêtes que j'ai trouvées. Si elle traverse un meuble, corrige-la avec « Cadre ».");
   }
   agir() { if (etape === "joue" && !this.prevenu) dire(""); }
@@ -217,4 +222,4 @@ let avant = 0; function battre(t) {
   const dt = Math.min(0.1, (t - avant) / 1000); avant = t; mode?.image?.(t / 1000, dt); metre.montrer(jeu.recul); $("metre").setAttribute("aria-valuenow", jeu.recul.toFixed(2)); $("crue").setAttribute("aria-valuenow", jeu.eau.toFixed(2));
   if (etape === "joue" && t - dernierGeste > 3500 && !document.activeElement?.closest?.("#outils")) corps.classList.add("repos"); requestAnimationFrame(battre);
 }
-requestAnimationFrame(battre); lancer(new Essai()); globalThis.pousseMurs = { jeu, get mode() { return mode; }, mesure };
+requestAnimationFrame(battre); compatible().then((v) => { peutMarcher = v && matchMedia("(pointer: coarse)").matches; chezSoi(); }); globalThis.pousseMurs = { jeu, get mode() { return mode; }, mesure };

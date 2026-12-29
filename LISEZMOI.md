@@ -25,9 +25,11 @@ Le téléphone doit accepter la réalité augmentée de Google (ARCore) et avoir
 
 1. Sur l'ordinateur, clique sur **Avec mon téléphone** et scanne le code. Les deux appareils doivent être sur le même Wi-Fi.
 2. Chrome dit que la connexion n'est pas privée : c'est l'adresse de ton ordinateur. Touche **Paramètres avancés**, puis **Continuer**.
-3. Montre le sol, vise le coin gauche du mur, le coin droit, puis le plafond. Vise les coins là où on les voit, même en hauteur.
-4. Fais un grand pas de côté : le cadre jaune se colle au vrai mur.
-5. Balaye toute la pièce, attends quelques secondes, puis pousse et marche.
+3. Touche **Pousser un mur chez moi**, tiens le téléphone debout et montre le mur du fond.
+4. Balaie doucement la pièce en faisant un pas de côté : le sol, les deux côtés, le plafond. Il n'y a aucun coin à viser. Un cadre jaune apparaît quand le mur est trouvé.
+5. Quand l'écran dit **Attrape le mur du fond et pousse**, pousse et marche.
+
+Si tu secoues fort le téléphone, la vraie image peut revenir. Montre le mur du fond : dès qu'il le reconnaît, il reprend sa place.
 
 Si Windows demande la permission pour Python, accepte pour les réseaux privés. Sinon, le téléphone ne trouvera pas la page.
 
@@ -37,7 +39,7 @@ Un téléphone sans ARCore peut servir de webcam : pose-le contre quelque chose,
 
 - Un mur du fond dont on voit au moins un morceau entre les meubles, avec des choses dessus : cadres, étagères, prises. Un mur tout nu donne peu de repères.
 - Avec la webcam : montrer dès le départ tout ce que tu veux agrandir, et garder les meubles à distance du bas de l'image.
-- Au téléphone : montrer le haut, le bas et les côtés, changer de place pendant le balayage, et garder la même lumière. Si tu allumes une lampe, refais le relevé. La webcam, elle, s'adapte.
+- Au téléphone : montrer le haut, le bas et les côtés, changer de place pendant le balayage, et garder la même lumière. Si tu allumes une lampe, recommence. La webcam, elle, s'adapte.
 
 ## Ce qui reste difficile
 
@@ -46,16 +48,17 @@ Un téléphone sans ARCore peut servir de webcam : pose-le contre quelque chose,
 - Une table ou une chaise que le bord du cadre traverse : elle paraît coupée, ou en double quand la caméra bouge.
 - Un grand virage très rapide de la caméra : le mur peut glisser une seconde avant de se recaler.
 - Un vêtement de la couleur de ce qui est derrière, ou une main qui passe très vite : le contour devient flou, avec parfois un petit trou.
+- Au téléphone, une main qui bouge vite devant le mur est en partie coupée.
 - L'eau qui arrive tout juste au niveau d'une table : son bord est moins net.
 - Ce que la caméra n'a jamais vu est inventé à partir de ce qui l'entoure.
-- Le mode webcam a été essayé dans une vraie chambre, caméra posée. La caméra qui bouge n'a été essayée, jusqu'ici, que sur des films simulés de deux pièces, avec tremblements, flou, objectif déformant et lumière qui change. Le mode téléphone, qu'avec un téléphone simulé.
+- Le mode webcam a été essayé dans une vraie chambre, caméra posée. La caméra qui bouge n'a été essayée, jusqu'ici, que sur des films simulés de deux pièces, avec tremblements, flou, objectif déformant et lumière qui change. Le nouveau mode téléphone a été essayé sur un film de 64 secondes pris avec un vrai téléphone dans une vraie chambre, puis rejoué sur un ordinateur ; pas encore en direct sur le téléphone.
 
 ## Commandes
 
 | Geste | Effet |
 | --- | --- |
 | Tirer le mur, le mètre jaune ou la molette | pousser le mur, jusqu'à 4 m |
-| Tirer l'échelle blanche | faire monter l'eau (téléphone et pièce d'essai) |
+| Tirer l'échelle blanche | faire monter l'eau (pièce d'essai seulement) |
 | Flèches, 0 | pousser au clavier, tout remettre |
 | Espace, ou « Voir le vrai mur » | comparer avec la vraie pièce |
 | Photo, Filmer | garder l'image ou une vidéo dans Téléchargements, à l'endroit et non en miroir |
@@ -70,7 +73,10 @@ Un téléphone sans ARCore peut servir de webcam : pose-le contre quelque chose,
 | `js/completer.js`, `js/lumiere.js` | ce qu'il y a derrière les meubles, et la lumière quand le mur recule |
 | `js/fixe.js`, `js/lignes.js`, `js/cadre.js`, `js/cadreur.js` | webcam : pièce vide, gens devant le mur, arêtes, cadre |
 | `js/suivi.js`, `js/reperage.js`, `js/carte.js`, `js/optique.js` | webcam : où est la caméra à chaque image, et ce que son objectif déforme |
-| `js/telephone.js`, `js/calage.js` | téléphone : relevé en marchant, cadre collé au mur |
+| `js/telephone.js`, `js/etirer.js` | téléphone : déroulement, image finale |
+| `js/cerveau.js`, `js/tenir.js`, `js/trouver.js`, `js/ajuster.js`, `js/aretes.js`, `js/solides.js` | téléphone : garder le mur à sa place, trouver la pièce, éviter les meubles |
+| `js/nommer.js`, `js/noyau.js`, `js/noms.js`, `js/noms.bin` | téléphone : reconnaître mur, sol, tapis, personne, objet |
+| `js/atelier.js`, `js/sol.js`, `js/flancs.js` | téléphone : fabriquer le sol et les murs neufs |
 | `js/eau.js` | l'eau |
 | `js/essai.js`, `essai/` | la pièce d'essai de l'accueil |
 | `serveur.py` | sert la page à cet ordinateur, et au téléphone quand tu le demandes |

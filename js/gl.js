@@ -37,7 +37,7 @@ export class GL {
     gl.useProgram(p);
     for (let i = 0; i < n; i++) {
       const a = gl.getActiveUniform(p, i), nom = a.name.replace(/\[0\]$/, ""), ou = gl.getUniformLocation(p, a.name);
-      const echant = [gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.UNSIGNED_INT_SAMPLER_2D].includes(a.type);
+      const echant = [gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.UNSIGNED_INT_SAMPLER_2D, gl.SAMPLER_3D].includes(a.type);
       u[nom] = { ou, type: a.type, unite: echant ? unite : -1, taille: a.size };
       if (echant) gl.uniform1i(ou, unite++);
     }
@@ -54,6 +54,7 @@ export class GL {
       switch (u.type) {
         case gl.SAMPLER_2D: case gl.UNSIGNED_INT_SAMPLER_2D: gl.activeTexture(gl.TEXTURE0 + u.unite); gl.bindTexture(gl.TEXTURE_2D, v?.tex ?? v); break;
         case gl.SAMPLER_2D_ARRAY: gl.activeTexture(gl.TEXTURE0 + u.unite); gl.bindTexture(gl.TEXTURE_2D_ARRAY, v?.tex ?? v); break;
+        case gl.SAMPLER_3D: gl.activeTexture(gl.TEXTURE0 + u.unite); gl.bindTexture(gl.TEXTURE_3D, v?.tex ?? v); break;
         case gl.FLOAT: gl.uniform1f(u.ou, v); break;
         case gl.FLOAT_VEC2: gl.uniform2fv(u.ou, v); break;
         case gl.FLOAT_VEC3: gl.uniform3fv(u.ou, v); break;
@@ -94,6 +95,12 @@ export class GL {
     gl.texParameteri(T, gl.TEXTURE_WRAP_S, w); gl.texParameteri(T, gl.TEXTURE_WRAP_T, w);
     if (o.mips && this.aniso) gl.texParameterf(T, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     return { tex, l, h, F, couches: o.couches || 0, mips: !!o.mips, T };
+  }
+
+  /** Petit volume (un nombre par case), lu avec adoucissement ; un second niveau, deux fois plus gros, pour lire large. */
+  volume(l, h, p, octets) {
+    const { gl } = this, tex = gl.createTexture(), T = gl.TEXTURE_3D; gl.bindTexture(T, tex); gl.texStorage3D(T, Math.max(l, h, p) > 1 ? 2 : 1, gl.R8, l, h, p); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); for (const n of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(T, n, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(T, 0, 0, 0, 0, l, h, p, gl.RED, gl.UNSIGNED_BYTE, octets); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.generateMipmap(T); return { tex, l, h, p, T };
   }
 
   format(f) {
