@@ -1,0 +1,98 @@
+:root { --jaune: #f5c400; --noir: #141414; --blanc: #f4f1e8; --rouge: #c4161c; --ar: 1.7778; --bord: clamp(14px, 2.2vw, 30px); color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #0c0c0c; color: var(--blanc); font: 500 18px/1.32 Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif; font-stretch: 90%; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+
+#scene { position: fixed; inset: 0; margin: auto; width: min(100vw, calc(100dvh * var(--ar))); aspect-ratio: var(--ar); touch-action: none; }
+#scene canvas, #scene svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#scene.miroir { transform: scaleX(-1); }
+[data-etape="accueil"] #scene, [data-etape="joue"] #scene { cursor: grab; }
+#scene.tenu { cursor: grabbing !important; }
+
+/* Textes posés sur l'image : des bandes noires pleines, lisibles sur n'importe quelle pièce. */
+#texte { position: fixed; left: var(--bord); bottom: calc(var(--bord) + 84px); width: min(36rem, calc(100vw - 2 * var(--bord))); pointer-events: none; }
+#actions button, #reglage, #code { pointer-events: auto; }                    /* le doigt posé sur un texte attrape quand même le mur */
+h1 { display: none; margin: 0 0 14px -4px; font-size: clamp(46px, 8.4vw, 116px); line-height: .84; font-weight: 700; font-stretch: 75%; letter-spacing: -.015em; text-transform: uppercase; color: var(--jaune); pointer-events: none !important; }
+[data-etape="charge"] h1, [data-etape="accueil"] h1 { display: block; }
+#dire { display: inline; margin: 0; padding: .16em .5em; background: var(--noir); -webkit-box-decoration-break: clone; box-decoration-break: clone; font-size: clamp(18px, 1.75vw, 23px); line-height: 1.56; }
+#dire:empty, #note:empty, #actions:empty { display: none; }
+#note { margin: 12px 0 0; font-size: 14px; color: #d9d5c9; text-shadow: 0 0 3px #000, 0 0 8px #000; }
+#actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+button { font: inherit; font-weight: 600; color: var(--blanc); background: var(--noir); border: 0; border-radius: 2px; padding: .58em .95em; cursor: pointer; }
+button:hover { background: #2b2b2b; }
+button.plein { color: var(--noir); background: var(--jaune); }
+button.plein:hover { background: #ffd62e; }
+button:focus-visible, canvas:focus-visible, input:focus-visible { outline: 3px solid var(--blanc); outline-offset: 2px; }
+button[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--jaune); }
+button.filme { background: var(--rouge); }
+
+#reglage { margin-top: 14px; padding: 10px 12px; background: var(--noir); display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; font-size: 16px; }
+#reglage[hidden], #jauge[hidden] { display: none; }
+#reglage input { grid-column: 1 / -1; width: 100%; margin: 0; height: 26px; accent-color: var(--jaune); }
+#jauge { margin-top: 14px; height: 10px; background: var(--noir); }
+#jauge i { display: block; height: 100%; width: 0; background: var(--jaune); }
+
+#compte { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: min(62vh, 46vw); line-height: 1; font-weight: 700; font-stretch: 75%; color: var(--jaune); text-shadow: 0 0 .06em rgba(0, 0, 0, .55); }
+
+#outils { position: fixed; top: var(--bord); left: var(--bord); right: calc(var(--bord) + 64px); display: flex; flex-wrap: wrap; gap: 6px; font-size: 15px; transition: opacity .25s; }
+#outils:empty { display: none; }
+.repos #outils { opacity: 0; pointer-events: none; }
+.nu #outils, .nu #texte, .nu #metre, .nu #crue, .nu #mesures { display: none; }
+#mesures { position: fixed; top: calc(var(--bord) + 48px); left: var(--bord); padding: .4em .7em; background: var(--noir); font-size: 14px; white-space: pre-line; font-variant-numeric: tabular-nums; }
+#mesures[hidden] { display: none; }
+
+#metre { position: fixed; left: var(--bord); bottom: var(--bord); width: calc(100vw - 2 * var(--bord)); height: 68px; touch-action: none; cursor: ew-resize; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .5)); }
+#crue { position: fixed; right: var(--bord); bottom: calc(var(--bord) + 92px); width: 112px; height: min(56vh, 460px); touch-action: none; cursor: ns-resize; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .5)); }
+#metre, #crue { visibility: hidden; }
+.mur #metre, .eau #crue { visibility: visible; }
+
+/* Code à scanner avec le téléphone. */
+#code { margin-top: 16px; width: max-content; max-width: 100%; padding: 12px; background: #fff; color: var(--noir); display: grid; justify-items: center; gap: 2px; font-size: 15px; user-select: text; -webkit-user-select: text; }
+#code[hidden] { display: none; }
+#code svg { width: min(210px, 30vh); display: block; }
+
+/* Réalité augmentée : la page est posée, transparente, sur l'image du téléphone. */
+html:has(body.ra), body.ra { background: transparent; }
+.ra #scene { width: 100vw; height: 100dvh; aspect-ratio: auto; }
+.ra #vue { display: none; }
+.vise::after { content: ""; position: fixed; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none; background: linear-gradient(var(--jaune) 0 0) 50% 0 / 4px 16px, linear-gradient(var(--jaune) 0 0) 50% 100% / 4px 16px, linear-gradient(var(--jaune) 0 0) 0 50% / 16px 4px, linear-gradient(var(--jaune) 0 0) 100% 50% / 16px 4px; background-repeat: no-repeat; filter: drop-shadow(0 0 2px #000); }
+.ra.vise #texte { bottom: var(--bord); }
+
+/* Le cadre : un ruban jaune collé sur le mur. */
+#scene #cadre { display: none; }
+[data-etape="cadre"] #scene #cadre { display: block; }
+#cadre path { fill: none; vector-effect: non-scaling-stroke; }
+#cadre .dessous { stroke: rgba(0, 0, 0, .55); stroke-width: 6; }
+#cadre .mur { stroke: var(--jaune); stroke-width: 3; }
+#cadre .arete { stroke: var(--jaune); stroke-width: 1.6; opacity: .85; }
+#cadre .fuite { stroke: var(--blanc); stroke-width: 1.6; }
+#cadre .prise { fill: transparent; }
+#cadre .poignee { cursor: grab; }
+#cadre [data-p="g"], #cadre [data-p="d"] { cursor: ew-resize; } #cadre [data-p="b"], #cadre [data-p="h"] { cursor: ns-resize; } #cadre [data-p="f"] { cursor: move; }
+#cadre .corps { fill: var(--noir); stroke: var(--jaune); stroke-width: 3; vector-effect: non-scaling-stroke; }
+#cadre .poignee:hover .corps, #cadre .tenue .corps { fill: var(--jaune); }
+#cadre .fleche { stroke: var(--jaune); stroke-width: 3; }
+
+@media (max-width: 700px) {
+  html, body { font-size: 16px; }
+  #texte { bottom: calc(var(--bord) + 78px); }
+  #crue { top: 0; bottom: 0; margin: auto 0; height: 44vh; }                  /* à mi-hauteur : la consigne est en bas */
+}
+@media (min-width: 701px) {
+  .eau #texte { max-width: calc(100vw - 2 * var(--bord) - 124px); }           /* le texte laisse sa place à l'échelle */
+}
+/* Écran debout, image couchée : l'image en haut, le texte dessous. */
+@media (orientation: portrait) {
+  .large:not(.ra) #scene { bottom: 42dvh; }
+}
+@media (orientation: portrait) and (max-width: 640px) {
+  .large:not(.ra) #crue { display: none; }                                    /* trop petit pour elle : l'eau attend le vrai mur */
+}
+/* Petit écran couché, réglage du cadre : l'image à droite, les réglages à sa gauche, sinon ils cachent une poignée. */
+@media (max-height: 460px) and (orientation: landscape) {
+  [data-etape="cadre"]:not(.ra) #scene { left: auto; margin: auto 0; width: min(62vw, calc(100dvh * var(--ar))); }
+  [data-etape="cadre"]:not(.ra) #texte { width: calc(38vw - 1.5 * var(--bord)); bottom: var(--bord); }
+  [data-etape="cadre"]:not(.ra) #note { display: none; }
+}
+@media (max-height: 460px) { h1 { font-size: 46px; margin-bottom: 8px; } #dire { font-size: 16px; } #actions { margin-top: 10px; } #crue { top: auto; margin: 0; height: 58vh; bottom: calc(var(--bord) + 74px); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
